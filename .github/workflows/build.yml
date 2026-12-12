@@ -1,0 +1,31 @@
+name: Build PracticeCore v2.3
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip PracticeCore source
+        run: unzip -o PracticeCore-1.21.11.zip
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build JAR with Maven
+        run: mvn -B package
+
+      - name: Upload PracticeCore JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: PracticeCore-3.2.0
+          path: target/PracticeCore-3.8.0.jar
