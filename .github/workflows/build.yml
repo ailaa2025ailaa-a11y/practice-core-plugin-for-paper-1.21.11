@@ -15,8 +15,30 @@ jobs:
       - name: Unzip PracticeCore source
         run: unzip -o PracticeCore-1.21.11.zip
 
-      - name: Apply HologramManager string-literal fix
-        run: cp patches/HologramManager.java src/main/java/com/practicecore/ui/HologramManager.java
+      - name: Apply source fixes
+        shell: bash
+        run: |
+          cp patches/HologramManager.java src/main/java/com/practicecore/ui/HologramManager.java
+          cp patches/PracticeScoreboardManager.java src/main/java/com/practicecore/ui/PracticeScoreboardManager.java
+          sed -i 's/Material\.TINTED_GLASS_PANE/Material.LIGHT_BLUE_STAINED_GLASS_PANE/g' src/main/java/com/practicecore/arena/ArenaManager.java
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/main/java/com/practicecore/listener/PracticeListener.java")
+          s = p.read_text()
+          s = s.replace(
+              "import com.practicecore.kit.KitManager.KitType;\n",
+              "import com.practicecore.kit.KitManager.KitType;\nimport com.practicecore.party.PartyMatch;\nimport com.practicecore.party.PartyMatch.Mode;\n"
+          )
+          s = s.replace(
+              "        if (!(e.getRightClicked() instanceof Player target)) return;\n        if (plugin.getStaffManager().isStaffMode(p)",
+              "        if (!(e.getRightClicked() instanceof Player target)) return;\n        Player p = e.getPlayer();\n        if (plugin.getStaffManager().isStaffMode(p)"
+          )
+          s = s.replace(
+              "        }\n        Player p = e.getPlayer();\n        if (plugin.isInLobby(p) && plugin.isInLobby(target)) {",
+              "        }\n        if (plugin.isInLobby(p) && plugin.isInLobby(target)) {"
+          )
+          p.write_text(s)
+          PY
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -25,7 +47,7 @@ jobs:
           java-version: '21'
 
       - name: Build JAR with Maven
-        run: mvn -B package
+        run: mvn -B clean package
 
       - name: Upload PracticeCore JAR
         uses: actions/upload-artifact@v4
